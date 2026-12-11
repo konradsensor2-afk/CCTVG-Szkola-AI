@@ -1,0 +1,39 @@
+name: Android APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform files
+        run: |
+          flutter create --org org.cctvg --project-name szkola_ai --platforms android --no-pub .
+          git checkout -- lib pubspec.yaml
+          rm -rf test
+          python3 tool/patch_android.py
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter build apk --release
+      - name: Package
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk CCTVG-Szkola-AI.apk
+          sha256sum CCTVG-Szkola-AI.apk > CCTVG-Szkola-AI.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CCTVG-Szkola-AI-apk
+          path: CCTVG-Szkola-AI.apk*
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.0-${GITHUB_RUN_NUMBER}" CCTVG-Szkola-AI.apk CCTVG-Szkola-AI.apk.sha256 --target "$GITHUB_SHA" --title "CCTVG Szkoła AI 1.0.0 (build ${GITHUB_RUN_NUMBER})" --notes "APK do instalacji na Androidzie." --prerelease
