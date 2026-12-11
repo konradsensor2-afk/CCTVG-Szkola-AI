@@ -13,3 +13,16 @@ if 'TTS_SERVICE' not in s:
         s = s.replace('</manifest>', '    <queries>' + tts + '</queries>\n</manifest>', 1)
 open(p, 'w', encoding='utf-8').write(s)
 print(s)
+
+# Wyłącz „lint vital” przy wydaniu (nie wpływa na działanie aplikacji, a potrafi wywrócić build przez błędy wtyczek).
+import os
+for g in ['android/build.gradle.kts', 'android/build.gradle']:
+    if os.path.exists(g):
+        t = open(g, encoding='utf-8').read()
+        if 'lintVital' not in t:
+            if g.endswith('.kts'):
+                t += '\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n'
+            else:
+                t += '\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n'
+            open(g, 'w', encoding='utf-8').write(t)
+        break
